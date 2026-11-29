@@ -9,7 +9,9 @@ import {
   View,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { API_URL, lerMensagemDeErro } from "../api";
+
+// importa as funções prontas do api.js (listagem, salvamento e exclusão)
+import { excluirItemApi, listarItensApi, salvarItemApi } from "../api";
 
 const CAMPOS = [
   { valor: "nome", rotulo: "Nome" },
@@ -18,24 +20,19 @@ const CAMPOS = [
   { valor: "precoUnitario", rotulo: "Preço" },
 ];
 
-// Ordena a lista aqui no celular (usado quando tem busca por nome)
-function ordenarLocal(lista, campo, ordem) {
-  const copia = [...lista];
-  copia.sort((a, b) => {
-    let x = a[campo];
-    let y = b[campo];
-    if (x == null) x = -1;
-    if (y == null) y = -1;
-    if (typeof x === "string") x = x.toLowerCase();
-    if (typeof y === "string") y = y.toLowerCase();
-    if (x < y) return -1;
-    if (x > y) return 1;
-    return 0;
-  });
-  if (ordem === "desc") {
-    copia.reverse();
+//define a cor do texto de acordo com o aviso de estoque
+function corDoStatus(status) {
+  if (!status) return "#888";
+  if (status.includes("urgente") || status.includes("Abaixo")) {
+    return "#c62828"; //vermelho (estoque zerado ou abaixo do mínimo)
   }
-  return copia;
+  if (status === "Estoque Mínimo") {
+    return "#ef6c00"; //laranja (atingiu exatamente o mínimo)
+  }
+  if (status.includes("Status OK")) {
+    return "#2e7d32"; //verde (acima do mínimo)
+  }
+  return "#757575"; //cinza (sem controle de estoque)
 }
 
 export default function ListaScreen({ navigation }) {
@@ -47,25 +44,16 @@ export default function ListaScreen({ navigation }) {
 
   async function carregarItens() {
     try {
-      let url = API_URL + "?campo=" + campo + "&ordem=" + ordem;
-      if (busca.trim() !== "") {
-        url = API_URL + "?nome=" + encodeURIComponent(busca.trim());
-      }
 
-      const resposta = await fetch(url);
-      if (!resposta.ok) {
-        setErro(await lerMensagemDeErro(resposta));
-        return;
-      }
-
-      let dados = await resposta.json();
-      if (busca.trim() !== "") {
-        dados = ordenarLocal(dados, campo, ordem);
-      }
-      setItens(dados);
-      setErro("");
-    } catch (e) {
-      setErro("Não foi possível conectar na API. Confira o IP e se o back-end está rodando.");
+    //busca e ordena direto pelo api.js (funciona tanto local quanto na API remota)
+      const dados = await listarItensApi({ nome: busca, campo, ordem });
+       setItens(dados);
+       setErro("");
+     } catch (e) {
+      setErro(
+        e.message ||
+          "Não foi possível carregar os itens. Confira a conexão com a API."
+      );
     }
   }
 
@@ -75,6 +63,15 @@ export default function ListaScreen({ navigation }) {
       carregarItens();
     }, [busca, campo, ordem])
   );
+   // marca ou desmarca o item como comprado direto na lista
+    async function alternarComprado(item) {
+      try {
+        await salvarItemApi({ ...item, comprado: !item.comprado }, item.id);
+        carregarItens();
+      } catch (e) {
+        Alert.alert("Erro", e.message || "Não foi possível atualizar o item.");
+      }
+    }
 
   function confirmarExclusao(item) {
     Alert.alert("Excluir", "Deseja excluir " + item.nome + "?", [
@@ -83,43 +80,75 @@ export default function ListaScreen({ navigation }) {
     ]);
   }
 
-  async function excluir(item) {
-    try {
-      const resposta = await fetch(API_URL + "/" + item.id, { method: "DELETE" });
-      if (!resposta.ok) {
-        Alert.alert("Erro", await lerMensagemDeErro(resposta));
-      } else {
-        Alert.alert("Sucesso", "Item excluído com sucesso!");
-      }
-      carregarItens();
-    } catch (e) {
-      Alert.alert("Erro", "Não foi possível conectar na API.");
-    }
-  }
+   // usei excluirItemApi no lugar do fetch direto com API_URL para unificar o tratamento de erro e desacoplar a tela da API
+   async function excluir(item) {
+     try {
+       await excluirItemApi(item.id);
+       Alert.alert("Sucesso", "Item excluído com sucesso!");
+       carregarItens();
+     } catch (e) {
+       Alert.alert("Erro", e.message || "Não foi possível excluir o item.");
+     }
+   }
+
 
   function renderItem({ item }) {
+    //verifica se o item possui estoque atual e mínimo preenchidos
+    const temControle =
+      item.quantidadeEstoque != null && item.estoqueMinimo != null;
+
     return (
       <TouchableOpacity
         style={styles.card}
         onPress={() => navigation.navigate("Form", { item: item })}
       >
+
+        // risca o texto quando já comprado
         <View style={styles.cardInfo}>
-          <Text style={styles.nome}>
+          <Text style={[styles.nome, item.comprado && styles.nomeComprado]}> 
             {item.nome} {item.comprado ? "(comprado)" : ""}
           </Text>
           <Text style={styles.detalhe}>
-            {item.quantidade} {item.unidadeMedida} | {item.categoria}
+            Comprar: {item.quantidade} {item.unidadeMedida} | {item.categoria}
           </Text>
           {item.precoUnitario != null && (
             <Text style={styles.detalhe}>
               R$ {item.precoUnitario.toFixed(2)}
             </Text>
           )}
-          <Text style={styles.status}>{item.statusEstoque}</Text>
+          {temControle && (
+            <Text style={styles.detalhe}>
+              Estoque: {item.quantidadeEstoque} {item.unidadeMedida} (Mín:{" "}
+              {item.estoqueMinimo})
+            </Text>
+          )}
+          {/* aplica a cor do alerta retornada pela função corDoStatus */}
+          <Text
+            style={[
+              styles.status,
+              { color: corDoStatus(item.statusEstoque), fontWeight: "bold" },
+            ]}
+          >
+            {item.statusEstoque}
+          </Text>
         </View>
-        <TouchableOpacity onPress={() => confirmarExclusao(item)}>
-          <Text style={styles.excluir}>Excluir</Text>
-        </TouchableOpacity>
+
+                {/* agrupa os botões de marcar comprado e excluir no lado direito do card */}
+        <View style={styles.acoes}>
+          <TouchableOpacity
+            style={styles.botaoCheck}
+            onPress={() => alternarComprado(item)}
+          >
+            <Text style={styles.textoCheck}>
+              {item.comprado ? "Desmarcar" : "Comprar"}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => confirmarExclusao(item)}>
+            <Text style={styles.excluir}>Excluir</Text>
+          </TouchableOpacity>
+        </View>
+
       </TouchableOpacity>
     );
   }
@@ -207,17 +236,29 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
   },
-  cardInfo: { flex: 1 },
-  nome: { fontSize: 18, fontWeight: "bold" },
-  detalhe: { fontSize: 14, color: "#444", marginTop: 2 },
-  status: { fontSize: 12, color: "#888", marginTop: 4 },
-  excluir: { color: "#c62828", fontWeight: "bold" },
-  botaoNovo: {
-    backgroundColor: "#2e7d32",
-    borderRadius: 8,
-    padding: 14,
-    alignItems: "center",
-    marginTop: 8,
-  },
+ 
+ // estilos do card riscado e do botão de comprar
+   cardInfo: { flex: 1, paddingRight: 8 },
+   nome: { fontSize: 18, fontWeight: "bold", color: "#222" },
+   nomeComprado: { textDecorationLine: "line-through", color: "#777" },
+   detalhe: { fontSize: 14, color: "#444", marginTop: 2 },
+   status: { fontSize: 12, marginTop: 4 },
+   acoes: { alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
+   botaoCheck: {
+     backgroundColor: "#e8f5e9",
+     paddingVertical: 6,
+     paddingHorizontal: 10,
+     borderRadius: 6,
+   },
+   textoCheck: { color: "#2e7d32", fontWeight: "bold", fontSize: 12 },
+   excluir: { color: "#c62828", fontWeight: "bold", fontSize: 13 },
+   botaoNovo: {
+     backgroundColor: "#2e7d32",
+     borderRadius: 8,
+     padding: 14,
+     alignItems: "center",
+     marginTop: 8,
+   },
+
   botaoNovoTexto: { color: "#fff", fontSize: 16, fontWeight: "bold" },
 });

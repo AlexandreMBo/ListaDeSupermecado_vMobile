@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { API_URL, lerMensagemDeErro } from "../api";
+import { salvarItemApi } from "../api";
 
 // Transforma o que foi digitado em número (ou null se estiver vazio)
 function numeroOuNull(texto) {
@@ -72,24 +72,9 @@ export default function FormScreen({ route, navigation }) {
       comprado: comprado,
     };
 
-    let url = API_URL;
-    let metodo = "POST";
-    if (itemEditando) {
-      url = API_URL + "/" + itemEditando.id;
-      metodo = "PUT";
-    }
-
-    try {
-      const resposta = await fetch(url, {
-        method: metodo,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(item),
-      });
-
-      if (!resposta.ok) {
-        Alert.alert("Erro", await lerMensagemDeErro(resposta));
-        return;
-      }
+try {
+      // passa o id para atualizar se estiver editando (ou null para cadastrar novo)
+      await salvarItemApi(item, itemEditando ? itemEditando.id : null);
 
       const mensagem = itemEditando
         ? "Item atualizado com sucesso!"
@@ -98,7 +83,8 @@ export default function FormScreen({ route, navigation }) {
         { text: "OK", onPress: () => navigation.goBack() },
       ]);
     } catch (e) {
-      Alert.alert("Erro", "Não foi possível conectar na API.");
+      // mostra a mensagem de validação ou erro vinda do api.js
+      Alert.alert("Atenção", e.message || "Não foi possível salvar o item.");
     }
   }
 
