@@ -245,7 +245,7 @@ export default function ListaScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, paddingBottom: 45, backgroundColor: "#f2f2f2" },
+  container: { flex: 1, padding: 16, paddingBottom: 50, backgroundColor: "#f2f2f2" },
   busca: {
     backgroundColor: "#fff",
     borderRadius: 8,
