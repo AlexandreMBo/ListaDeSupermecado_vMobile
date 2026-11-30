@@ -103,7 +103,7 @@ export default function ListaScreen({ navigation }) {
         onPress={() => navigation.navigate("Form", { item: item })}
       >
 
-        // risca o texto quando já comprado
+        {/*risca o texto quando já comprado */}
         <View style={styles.cardInfo}>
           <Text style={[styles.nome, item.comprado && styles.nomeComprado]}> 
             {item.nome} {item.comprado ? "(comprado)" : ""}
