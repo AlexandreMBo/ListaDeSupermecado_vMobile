@@ -72,6 +72,26 @@ export default function FormScreen({ route, navigation }) {
       comprado: comprado,
     };
 
+    if(!item.nome){
+      Alert.alert("Campo Obrigatório:", "O nome do item é obrigatório.");
+      return;
+    }
+
+    if(!item.quantidade || item.quantidade < 1){
+      Alert.alert("Campo Obrigatório:", "A quantidade deve ser no mínimo 1.");
+      return;
+    }
+
+    if(!item.categoria){
+      Alert.alert("Campo Obrigatório:", "A categoria é obrigatória.");
+      return;
+    }
+
+    if(!item.unidadeMedida){
+      Alert.alert("Campo Obrigatório:", "A Unidade de medida é obrigatória.");
+      return;
+    }
+
 try {
       // passa o id para atualizar se estiver editando (ou null para cadastrar novo)
       await salvarItemApi(item, itemEditando ? itemEditando.id : null);
