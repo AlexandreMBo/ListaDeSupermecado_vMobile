@@ -10,8 +10,12 @@ import {
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 
-// importa as funções prontas do api.js (listagem, salvamento e exclusão)
-import { excluirItemApi, listarItensApi, salvarItemApi } from "../api";
+// importa as funções prontas do api.js (listagem, salvamento e exclusão e finalização de compra)
+import { 
+  excluirItemApi, 
+  listarItensApi, 
+  salvarItemApi,
+  finalizarCompraApi, } from "../api";
 
 const CAMPOS = [
   { valor: "nome", rotulo: "Nome" },
@@ -91,6 +95,35 @@ export default function ListaScreen({ navigation }) {
      }
    }
 
+
+   // exibe confirmação antes de somar os itens comprados ao estoque e desmarcar todos
+  function confirmarFinalizarCompra() {
+    const qtdComprados = itens.filter((i) => i.comprado).length;
+    if (qtdComprados === 0) {
+      Alert.alert("Aviso", "Marque pelo menos um item como comprado antes de finalizar.");
+      return;
+    }
+
+    Alert.alert(
+      "Finalizar compra",
+      `Certeza que deseja finalizar a compra de ${qtdComprados} item(ns) e atualizar o estoque?`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Finalizar",
+          onPress: async () => {
+            try {
+              await finalizarCompraApi();
+              Alert.alert("Sucesso", "Compra finalizada e estoque atualizado!");
+              carregarItens();
+            } catch (e) {
+              Alert.alert("Erro", e.message || "Não foi possível finalizar a compra.");
+            }
+          },
+        },
+      ]
+    );
+  }
 
   function renderItem({ item }) {
     //verifica se o item possui estoque atual e mínimo preenchidos
@@ -195,6 +228,13 @@ export default function ListaScreen({ navigation }) {
       />
 
       <TouchableOpacity
+        style={styles.botaoFinalizar}
+        onPress={confirmarFinalizarCompra}
+        >
+          <Text style={styles.botaoNovoTexto}>Finalizar Compra</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
         style={styles.botaoNovo}
         onPress={() => navigation.navigate("Form")}
       >
@@ -259,6 +299,13 @@ const styles = StyleSheet.create({
      alignItems: "center",
      marginTop: 8,
    },
+   botaoFinalizar: {
+      backgroundColor: "#1565c0",
+      borderRadius: 8,
+      padding: 14,
+      alignItems: "center",
+      marginTop: 8,
+    },
 
   botaoNovoTexto: { color: "#fff", fontSize: 16, fontWeight: "bold" },
 });
