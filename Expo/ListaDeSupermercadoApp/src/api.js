@@ -2,13 +2,14 @@
 export const USAR_API_REMOTA = false;
 
 // Endereço do servidor local na rede Wi-Fi (IPv4 da máquina + porta do Spring Boot)
-export const API_URL = "http://192.168.0.91:8080/api/itens";
+export const API_URL = "http://192.168.0.91:8080/itens";
 
 // Lê a mensagem de erro devolvida pela API quando uma requisição falha
 export async function lerMensagemDeErro(resposta) {
   try {
     // Converte a resposta HTTP de JSON para objeto JavaScript
     const dados = await resposta.json();
+    if (dados.messagem) return dados.messagem;
     if (dados.message) return dados.message;
     if (dados.erro) return dados.erro;
     // Se vier uma lista de erros de validação do Spring (@Valid), junta tudo em linhas

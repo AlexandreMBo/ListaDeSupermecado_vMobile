@@ -75,4 +75,18 @@ public class ItemService {
     public void excluirPorId(Long id) {
         this.excluir(id);
     }
+
+// Finaliza a compra: soma os itens marcados ao estoque e desmarca todos
+    public void finalizarCompra() {
+        List<Item> itens = repository.findAll();
+        for (Item item : itens) {
+            if (Boolean.TRUE.equals(item.getComprado())) {
+                if (item.getQuantidadeEstoque() != null && item.getQuantidade() != null) {
+                    item.setQuantidadeEstoque(item.getQuantidadeEstoque() + item.getQuantidade());
+                }
+                item.setComprado(false);
+                repository.save(item);
+            }
+        }
+    }
 }

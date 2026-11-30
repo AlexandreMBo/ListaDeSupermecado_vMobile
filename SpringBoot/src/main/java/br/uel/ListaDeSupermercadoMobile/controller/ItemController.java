@@ -52,4 +52,10 @@ public class ItemController {
     public void excluir(@PathVariable Long id) {
         itemService.excluir(id);
     }
+
+    // finalizar a compra para somar os itens comprados e remover as marcações de comprado
+    @PostMapping("/finalizar-compra")
+    public void finalizarCompra() {
+        itemService.finalizarCompra();
+    }
 }
