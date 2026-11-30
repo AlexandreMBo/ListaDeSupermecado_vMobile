@@ -228,24 +228,24 @@ export default function ListaScreen({ navigation }) {
       />
 
       <TouchableOpacity
+        style={styles.botaoNovo}
+        onPress={() => navigation.navigate("Form")}
+      >
+        <Text style={styles.botaoNovoTexto}>+ Novo Item</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
         style={styles.botaoFinalizar}
         onPress={confirmarFinalizarCompra}
         >
           <Text style={styles.botaoNovoTexto}>Finalizar Compra</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.botaoNovo}
-        onPress={() => navigation.navigate("Form")}
-      >
-        <Text style={styles.botaoNovoTexto}>+ Novo item</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: "#f2f2f2" },
+  container: { flex: 1, padding: 16, paddingBottom: 45, backgroundColor: "#f2f2f2" },
   busca: {
     backgroundColor: "#fff",
     borderRadius: 8,
@@ -299,13 +299,14 @@ const styles = StyleSheet.create({
      alignItems: "center",
      marginTop: 8,
    },
-   botaoFinalizar: {
-      backgroundColor: "#1565c0",
-      borderRadius: 8,
-      padding: 14,
-      alignItems: "center",
-      marginTop: 8,
+  botaoFinalizar: {
+    backgroundColor: "#1565c0",
+    borderRadius: 8,
+    padding: 14,
+    alignItems: "center",
+    marginTop: 8,
     },
 
-  botaoNovoTexto: { color: "#fff", fontSize: 16, fontWeight: "bold" },
+  botaoNovoTexto: { 
+    color: "#fff", fontSize: 16, fontWeight: "bold" },
 });
