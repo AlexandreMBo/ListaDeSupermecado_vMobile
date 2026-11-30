@@ -232,3 +232,32 @@ export async function excluirItemApi(id) {
   // Mantém na lista apenas os itens com ID diferente do excluído
   bancoLocal = bancoLocal.filter((i) => i.id !== id);
 }
+
+  // Finaliza a compra: soma os itens marcados ao estoque e desmarca todos
+export async function finalizarCompraApi() {
+  if (USAR_API_REMOTA) {
+    const resposta = await fetch(`${API_URL}/finalizar-compra`, {
+      method: "POST",
+    });
+    if (!resposta.ok) throw new Error(await lerMensagemDeErro(resposta));
+    return;
+  }
+
+  // para usar na simulação local
+  const temComprados = bancoLocal.some((i) => i.comprado);
+  if (!temComprados) {
+    throw new Error("Nenhum item está marcado como comprado.");
+  }
+
+  bancoLocal = bancoLocal.map((item) => {
+    if (!item.comprado) return item;
+    return {
+      ...item,
+      quantidadeEstoque:
+        item.quantidadeEstoque != null
+          ? item.quantidadeEstoque + (item.quantidade || 0)
+          : null,
+      comprado: false,
+    };
+  });
+}
