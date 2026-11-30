@@ -1,8 +1,8 @@
-// Manter false até ativar o RestController no servidor Spring Boot
-export const USAR_API_REMOTA = false;
+// agora que o RestController no servidor Spring Boot está pronto, podemos alternar entre usar a API remota (true) ou a simulação local (false)
+export const USAR_API_REMOTA = true;
 
 // Endereço do servidor local na rede Wi-Fi (IPv4 da máquina + porta do Spring Boot)
-export const API_URL = "http://192.168.0.91:8080/itens";
+export const API_URL = "http://191.52.97.59:8080/itens";
 
 // Lê a mensagem de erro devolvida pela API quando uma requisição falha
 export async function lerMensagemDeErro(resposta) {
